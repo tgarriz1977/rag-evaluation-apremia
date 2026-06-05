@@ -1,110 +1,83 @@
-"""
-Metricas — wrapper sobre RAGAS para evaluar respuestas.
-"""
-
+"""RAGAS 0.2 data-driven. Cada métrica devuelve float o NaN ante fallo (NUNCA 0.0)."""
+import math
 import yaml
 from pathlib import Path
-from ragas import evaluate
-from ragas.metrics import faithfulness, answer_relevancy
-from datasets import Dataset
-from langfuse import Langfuse
-from langchain_openai import ChatOpenAI, OpenAIEmbeddings
+
+from ragas import RunConfig
+from ragas.dataset_schema import SingleTurnSample
+from ragas.metrics import (
+    AnswerCorrectness,
+    FactualCorrectness,
+    ResponseRelevancy,
+    Faithfulness,
+    LLMContextPrecisionWithoutReference,
+    LLMContextRecall,
+)
+from .judges.factory import build_evaluator_llm, build_evaluator_embeddings
 
 CONFIG_PATH = Path(__file__).resolve().parent.parent / "config.yaml"
-
 _llm = None
-_embeddings = None
+_emb = None
 
-def _get_evaluator_models():
-    global _llm, _embeddings
-    if _llm is None or _embeddings is None:
-        if not CONFIG_PATH.exists():
-            raise FileNotFoundError(f"No se encuentra {CONFIG_PATH}")
-        with open(CONFIG_PATH, "r", encoding="utf-8") as f:
-            cfg = yaml.safe_load(f)
-        
-        import os
-        # Cargar LLM
-        llm_cfg = cfg.get("evaluator_llm", {})
-        api_key = llm_cfg.get("api_key", "dummy-key")
-        os.environ["OPENAI_API_KEY"] = api_key
-        
-        _llm = ChatOpenAI(
-            model=llm_cfg.get("model"),
-            api_key=api_key,
-            base_url=llm_cfg.get("api_base"),
-            temperature=0.0
+# métricas que requieren retrieved_contexts / reference
+NEEDS_CONTEXT = {"faithfulness", "context_precision", "context_recall"}
+NEEDS_REFERENCE = {"answer_correctness", "factual_correctness", "context_recall"}
+
+
+def _models(cfg):
+    global _llm, _emb
+    if _llm is None:
+        _llm = build_evaluator_llm(cfg)
+        _emb = build_evaluator_embeddings(cfg)
+    return _llm, _emb
+
+
+def _build_metrics(cfg, names):
+    llm, emb = _models(cfg)
+    rc = RunConfig()
+    fc = (cfg.get("eval", {}).get("factual_correctness") or {})
+
+    def _ac():
+        m = AnswerCorrectness(llm=llm, embeddings=emb); m.init(rc); return m
+
+    def _rr():
+        m = ResponseRelevancy(llm=llm, embeddings=emb); m.init(rc); return m
+
+    def _fc():
+        return FactualCorrectness(llm=llm, mode=fc.get("mode", "f1"), atomicity=fc.get("atomicity", "low"))
+
+    registry = {
+        "answer_correctness": _ac,
+        "factual_correctness": _fc,
+        "answer_relevancy": _rr,
+        "faithfulness": lambda: Faithfulness(llm=llm),
+        "context_precision": lambda: LLMContextPrecisionWithoutReference(llm=llm),
+        "context_recall": lambda: LLMContextRecall(llm=llm),
+    }
+    return {n: registry[n]() for n in names if n in registry}
+
+
+async def score_sample(pregunta, respuesta, reference, retrieved_contexts, names, cfg):
+    """Devuelve {metric: float|nan}. Salta (no incluye) métricas sin sus inputs requeridos."""
+    if cfg is None:
+        cfg = yaml.safe_load(CONFIG_PATH.read_text())
+    metrics_map = _build_metrics(cfg, names)
+    out = {}
+    for name, metric in metrics_map.items():
+        if name in NEEDS_CONTEXT and not retrieved_contexts:
+            continue  # inválida en este modo (p.ej. agent sin retrieval) — NO scorear 0
+        if name in NEEDS_REFERENCE and not (reference and reference.strip()):
+            continue
+        sample = SingleTurnSample(
+            user_input=pregunta,
+            response=respuesta,
+            reference=reference or None,
+            retrieved_contexts=list(retrieved_contexts) if retrieved_contexts else None,
         )
-        
-        # Cargar Embeddings
-        embed_cfg = cfg.get("evaluator_embeddings", {})
-        _embeddings = OpenAIEmbeddings(
-            model=embed_cfg.get("model"),
-            api_key=api_key, # RAGAS requiere pasar una key
-            base_url=embed_cfg.get("api_base"),
-        )
-    return _llm, _embeddings
-
-
-def evaluar_respuesta_ragas(
-    pregunta: str,
-    respuesta: str,
-    contexto: list[str],
-    langfuse_client: Langfuse | None = None,
-    trace_id: str | None = None,
-) -> dict:
-    """
-    Evalua una respuesta usando RAGAS.
-    Retorna {faithfulness, answer_relevancy} con valores 0-1.
-
-    faithfulnes: la respuesta se contradice con el contexto?
-    answer_relevancy: la respuesta es relevante a la pregunta?
-    """
-    if not respuesta.strip():
-        return {"faithfulness": 0.0, "answer_relevancy": 0.0, "error": "Respuesta vacia"}
-
-    if not contexto or all(not c.strip() for c in contexto):
-        return {"faithfulness": 0.0, "answer_relevancy": 0.0, "error": "Sin contexto"}
-
-    try:
-        dataset = Dataset.from_dict({
-            "question": [pregunta],
-            "answer": [respuesta],
-            "contexts": [contexto],
-        })
-
-        llm, embeddings = _get_evaluator_models()
-        # Vincular de forma explicita a las metricas para evitar fallbacks
-        faithfulness.llm = llm
-        answer_relevancy.llm = llm
-        answer_relevancy.embeddings = embeddings
-        
-        result = evaluate(
-            dataset,
-            metrics=[faithfulness, answer_relevancy],
-            llm=llm,
-            embeddings=embeddings,
-        )
-
-        scores = {
-            "faithfulness": float(result["faithfulness"]),
-            "answer_relevancy": float(result["answer_relevancy"]),
-        }
-
-        # Si tenemos LangFuse, agregamos los scores al trace
-        if langfuse_client and trace_id:
-            langfuse_client.create_score(
-                trace_id=trace_id,
-                name="faithfulness",
-                value=scores["faithfulness"],
-            )
-            langfuse_client.create_score(
-                trace_id=trace_id,
-                name="answer_relevancy",
-                value=scores["answer_relevancy"],
-            )
-
-        return scores
-
-    except Exception as e:
-        return {"faithfulness": 0.0, "answer_relevancy": 0.0, "error": str(e)}
+        try:
+            val = await metric.single_turn_ascore(sample)
+            out[name] = float(val)
+        except Exception as e:  # noqa: BLE001 — convertir a NaN explícito, jamás 0.0
+            out[name] = math.nan
+            out.setdefault("_errors", {})[name] = str(e)[:200]
+    return out

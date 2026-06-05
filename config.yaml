@@ -9,7 +9,7 @@ evaluator_llm:
   timeout: 120
 
 evaluator_embeddings:
-  model: "Qwen/Qwen3-Embedding-4B"
+  model: "Qwen/Qwen3-Embedding-0.6B"
   api_base: "https://qwen-embedding.test.arba.gov.ar/v1"
   api_key: "dummy"
 
