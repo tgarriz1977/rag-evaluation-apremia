@@ -69,6 +69,7 @@ class GenericTarget(Target):
                         question=question,
                         answer=data.get("answer", str(data)),
                         latency_ms=elapsed,
+                        retrieved_chunks=data.get("contexts") or [],
                     )
                 else:
                     return TargetResult(
