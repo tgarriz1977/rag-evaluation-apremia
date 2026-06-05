@@ -4,6 +4,7 @@ import asyncio
 import json
 import re
 import subprocess
+import time
 from typing import Any, List, Optional
 
 from langchain_core.language_models.llms import LLM
@@ -27,6 +28,8 @@ class ClaudeCodeLLM(LLM):
     system_prompt: str = (
         "Sos un motor de evaluación. Seguí EXACTAMENTE las instrucciones del mensaje y devolvé sólo lo pedido."
     )
+    rate_limit_retries: int = 3
+    rate_limit_base_delay: float = 10.0
 
     @property
     def _llm_type(self) -> str:
@@ -63,26 +66,42 @@ class ClaudeCodeLLM(LLM):
 
     def _call(self, prompt: str, stop: Optional[List[str]] = None,
               run_manager: Optional[CallbackManagerForLLMRun] = None, **kwargs: Any) -> str:
-        try:
-            p = subprocess.run(self._cmd(), input=prompt, capture_output=True, text=True, timeout=self.timeout)
-        except subprocess.TimeoutExpired as e:
-            raise ClaudeCodeError(f"timeout {self.timeout}s") from e
-        if p.returncode != 0:
-            raise ClaudeCodeError(f"returncode {p.returncode}: {p.stderr[:200]}")
-        return self._parse(p.stdout)
+        attempt = 0
+        while True:
+            try:
+                try:
+                    p = subprocess.run(self._cmd(), input=prompt, capture_output=True, text=True, timeout=self.timeout)
+                except subprocess.TimeoutExpired as e:
+                    raise ClaudeCodeError(f"timeout {self.timeout}s") from e
+                if p.returncode != 0:
+                    raise ClaudeCodeError(f"returncode {p.returncode}: {p.stderr[:200]}")
+                return self._parse(p.stdout)
+            except ClaudeCodeRateLimit:
+                if attempt >= self.rate_limit_retries:
+                    raise
+                time.sleep(self.rate_limit_base_delay * (2 ** attempt))
+                attempt += 1
 
     async def _acall(self, prompt: str, stop: Optional[List[str]] = None,
                      run_manager: Optional[AsyncCallbackManagerForLLMRun] = None, **kwargs: Any) -> str:
-        proc = await asyncio.create_subprocess_exec(
-            *self._cmd(), stdin=asyncio.subprocess.PIPE,
-            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
-        )
-        try:
-            out, err = await asyncio.wait_for(proc.communicate(prompt.encode()), timeout=self.timeout)
-        except asyncio.TimeoutError as e:
-            proc.kill()
-            await proc.wait()
-            raise ClaudeCodeError(f"timeout {self.timeout}s") from e
-        if proc.returncode != 0:
-            raise ClaudeCodeError(f"returncode {proc.returncode}: {err.decode()[:200]}")
-        return self._parse(out.decode())
+        attempt = 0
+        while True:
+            try:
+                proc = await asyncio.create_subprocess_exec(
+                    *self._cmd(), stdin=asyncio.subprocess.PIPE,
+                    stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
+                )
+                try:
+                    out, err = await asyncio.wait_for(proc.communicate(prompt.encode()), timeout=self.timeout)
+                except asyncio.TimeoutError as e:
+                    proc.kill()
+                    await proc.wait()
+                    raise ClaudeCodeError(f"timeout {self.timeout}s") from e
+                if proc.returncode != 0:
+                    raise ClaudeCodeError(f"returncode {proc.returncode}: {err.decode()[:200]}")
+                return self._parse(out.decode())
+            except ClaudeCodeRateLimit:
+                if attempt >= self.rate_limit_retries:
+                    raise
+                await asyncio.sleep(self.rate_limit_base_delay * (2 ** attempt))
+                attempt += 1
