@@ -3,15 +3,20 @@ langfuse:
   public_key: "pk-lf-82d7601b-4584-4005-975f-e59d617ca74f"
   secret_key: "sk-lf-edb2e88f-74dc-421d-bb75-adb9af056567"
 
-# Modelo para evaluacion LLM-as-judge (RAGAS internamente lo necesita)
 evaluator_llm:
-  model: "Arba/Qwen-Flash"
-  api_base: "https://apillm.test.arba.gov.ar"
-  api_key: "sk-cf4MDytpGq0Jae2Kz6DvzA"
+  provider: "claude-code"        # claude-code | openai
+  model: "sonnet"                # alias del CLI: sonnet | opus | haiku
+  timeout: 120
 
 evaluator_embeddings:
   model: "Qwen/Qwen3-Embedding-4B"
-  api_base: "http://localhost:8080/v1"
+  api_base: "https://qwen-embedding.test.arba.gov.ar/v1"
+  api_key: "dummy"
+
+eval:
+  metrics: [answer_correctness, factual_correctness, answer_relevancy, faithfulness, context_precision, context_recall]
+  factual_correctness: { mode: "f1", atomicity: "low" }
+  context_modes: [simple, "multi-query"]
 
 # Targets: cada PoC que vamos a evaluar
 targets:
