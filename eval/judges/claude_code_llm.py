@@ -44,13 +44,16 @@ class ClaudeCodeLLM(LLM):
             data = json.loads(stdout)
         except json.JSONDecodeError as e:
             raise ClaudeCodeError(f"stdout no-JSON: {e}; head={stdout[:200]!r}")
-        if data.get("is_error") or data.get("api_error_status") is not None:
+        if not isinstance(data, dict):
+            raise ClaudeCodeError(f"stdout JSON no es dict: type={type(data).__name__}, head={stdout[:200]!r}")
+        if data.get("is_error") or data.get("api_error_status"):
             raise ClaudeCodeError(f"is_error/api_error: {str(data)[:200]}")
         text = (data.get("result") or "").strip()
         if not text and data.get("structured_output") is not None:
             text = json.dumps(data["structured_output"], ensure_ascii=False)
         if not text:
             raise ClaudeCodeError("result vacío")
+        # Los mensajes de auth/cupo del CLI son blurbs cortos; arriba de 240 chars asumimos output legítimo y saltamos la heurística.
         if len(text) < 240:
             if _RATE.search(text):
                 raise ClaudeCodeRateLimit(text[:200])
@@ -78,6 +81,7 @@ class ClaudeCodeLLM(LLM):
             out, err = await asyncio.wait_for(proc.communicate(prompt.encode()), timeout=self.timeout)
         except asyncio.TimeoutError as e:
             proc.kill()
+            await proc.wait()
             raise ClaudeCodeError(f"timeout {self.timeout}s") from e
         if proc.returncode != 0:
             raise ClaudeCodeError(f"returncode {proc.returncode}: {err.decode()[:200]}")
