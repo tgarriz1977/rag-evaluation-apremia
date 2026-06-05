@@ -311,8 +311,8 @@ async def ejecutar_escenario(
 
 
 def _es_finito(v) -> bool:
-    """True si v es un número finito (descarta None, NaN y no-numéricos)."""
-    return isinstance(v, (int, float)) and not (isinstance(v, float) and math.isnan(v))
+    """True si v es un número finito (descarta None, NaN, inf y no-numéricos)."""
+    return isinstance(v, (int, float)) and math.isfinite(v)
 
 
 def guardar_informe_local(resultados: list, escenario_nombre: str, timestamp: str, preguntas_by_id: dict):
