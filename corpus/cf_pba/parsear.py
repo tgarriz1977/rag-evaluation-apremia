@@ -7,10 +7,15 @@ from html import unescape
 _RE_ART = re.compile(
     r"^ART[ÍI]CULO\s+(\d+)\s*(?:°|º)?\s*(bis|ter|qu[aá]ter|quinquies|sexies|septies)?\s*\.?", re.I)
 _RE_SEGUN = re.compile(r"\(Texto según (Ley \d+)\)", re.I)
-_RE_LIBRO = re.compile(r"^LIBRO\s", re.I)
-_RE_TITULO = re.compile(r"^T[ÍI]TULO\s", re.I)
-_RE_CAP = re.compile(r"^CAP[ÍI]TULO\s", re.I)
-_RE_ANEXO = re.compile(r"^ANEXO\b", re.I)
+# Case-SENSITIVE a propósito (sin re.I): en el CF real los headings estructurales
+# van centrados y EN MAYÚSCULAS ("LIBRO PRIMERO", "TÍTULO I", "CAPÍTULO I", "ANEXO").
+# Exigir mayúsculas evita que una línea del CUERPO en titlecase ("Título de propiedad…",
+# "Anexo…") se confunda con heading y se descarte (o, peor, dispare el break del ANEXO).
+# Las clases [ÍI]/I quedan solo en mayúscula. _RE_ART y _RE_SEGUN SÍ mantienen re.I.
+_RE_LIBRO = re.compile(r"^LIBRO\s")
+_RE_TITULO = re.compile(r"^T[ÍI]TULO\s")
+_RE_CAP = re.compile(r"^CAP[ÍI]TULO\s")
+_RE_ANEXO = re.compile(r"^ANEXO\b")
 
 
 @dataclass

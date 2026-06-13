@@ -29,3 +29,25 @@ def test_referencia_inline_no_corta_articulo():
 def test_anexo_excluido():
     arts = parsear(HTML)
     assert all("tabla gigante" not in a.texto for a in arts)
+
+
+def test_cuerpo_titlecase_no_se_confunde_con_heading():
+    """Headings estructurales son case-sensitive (MAYÚSCULAS). Una línea del cuerpo
+    en titlecase que arranca con 'Título'/'Libro'/'Anexo' NO debe interpretarse como
+    heading ni cortar el corpus (el caso 'Anexo' sería destructivo vía el break)."""
+    html = """<html><body>
+    <p style="text-align:center"><strong>LIBRO PRIMERO</strong></p>
+    <p><strong>ARTÍCULO 10°.</strong> El gravamen recae sobre el inmueble.</p>
+    <p>Título de propiedad del inmueble.</p>
+    <p>Libro de actas del contribuyente.</p>
+    <p>Anexo de respaldo documental.</p>
+    <p style="text-align:center"><strong>ANEXO</strong></p>
+    <p>tabla gigante que se excluye</p>
+    </body></html>"""
+    arts = {a.numero: a for a in parsear(html)}
+    assert list(arts) == ["10"]  # el ANEXO real (mayúsculas) sí corta el corpus
+    texto = arts["10"].texto
+    assert "Título de propiedad del inmueble." in texto
+    assert "Libro de actas del contribuyente." in texto
+    assert "Anexo de respaldo documental." in texto
+    assert "tabla gigante" not in texto  # el heading ANEXO en mayúsculas sí excluye
