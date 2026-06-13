@@ -20,3 +20,16 @@ def test_pregunta_tiene_reference_y_tipo():
     assert p.tipo in TIPOS_VALIDOS, f"tipo '{p.tipo}' no es una categoría conocida"
     # First question in preguntas.yaml is ext-001 (extraccion-exacta)
     assert p.tipo == "extraccion-exacta"
+
+
+def test_pregunta_retrieval_campos():
+    from eval.dataset import Pregunta
+    p = Pregunta(id="cf-x", pregunta="¿?", tipo="retrieval",
+                 articulos_esperados=["157", "184-bis"], tema="prescripcion")
+    assert p.articulos_esperados == ["157", "184-bis"] and p.tema == "prescripcion"
+
+
+def test_pregunta_clasica_sigue_valida():
+    from eval.dataset import Pregunta
+    p = Pregunta(id="ext-1", pregunta="¿?", tipo="extraccion-exacta", respuesta_esperada="X")
+    assert p.articulos_esperados is None

@@ -16,6 +16,8 @@ class Pregunta(BaseModel):
     tipo: str  # extraccion-exacta | sumarizacion | comparacion | compleja | con-trampa
     respuesta_esperada: Optional[str] = None
     contexto: Optional[str] = None  # pista de donde encontrar la respuesta
+    articulos_esperados: Optional[list[str]] = None   # tipo=retrieval: ground truth por nº de artículo
+    tema: Optional[str] = None
 
 
 class Escenario(BaseModel):
