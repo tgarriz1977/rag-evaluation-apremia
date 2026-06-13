@@ -1,0 +1,404 @@
+escenario: "Codigo Fiscal PBA - retrieval para grounding de Apremia"
+version: 1   # CONGELADO 2026-06-13. 47 casos (41 efectivos + 6 trampa) verificados
+# exhaustivamente por workflow adversarial (verificar-golden-cf): 47/47 OK, cita textual
+# confirmada, articulo respondiendo, y busqueda independiente sin mejores/faltantes.
+# REGLA ANTI-OVERFITTING (ADR-003): NO editar un caso para "mejorar el score"; cambios -> version 2.
+#
+# Generado por Task 2.1 (CF-PBA). Temas extraidos del dataset de apremios
+# (datasets/evaluacion-inicial/) y articulos verificados leyendo el texto del
+# corpus por-articulo. Cada caso cita texto REAL del .md respaldatorio.
+# Anclaje del ground truth: TEXTO del TO vigente del corpus (decision del usuario 2026-06-13),
+# que puede diferir de los TO citados en las sentencias (p.ej. la sentencia cita "art. 104"
+# para intereses bajo el TO Res. 39/11, mientras que en este TO los intereses resarcitorios
+# son el art. 96; idem automotor: exencion en art. 243, no 244).
+
+preguntas:
+  # ── PRESCRIPCION ─────────────────────────────────────────────────
+  - id: "cf-presc-001"
+    pregunta: "Plazo de prescripcion de las acciones del fisco para determinar y exigir el pago de tributos provinciales"
+    tipo: retrieval
+    articulos_esperados: ["157"]
+    tema: prescripcion
+    fuente: "excepcion de prescripcion en UOLE S.A., Frigorifico de la Costa, SEA, Alvarez Neumaticos"
+    evidencia: "art-0157.md: 'Prescriben por el transcurso de cinco (5) años las acciones y poderes de la Autoridad de Aplicación para determinar y exigir el pago de las obligaciones fiscales regidas por este Código y para aplicar y hacer efectivas las sanciones en él previstas.'"
+
+  - id: "cf-presc-002"
+    pregunta: "Plazo de prescripcion de la accion de repeticion de gravamenes y sus accesorios"
+    tipo: retrieval
+    articulos_esperados: ["157"]
+    tema: prescripcion
+    fuente: "tema de repeticion en apremios (104 ultimo parrafo: solo via repeticion)"
+    evidencia: "art-0157.md: 'Prescribe por el transcurso de cinco (5) años la acción de repetición de gravámenes y sus accesorios a que se refiere el artículo 133.'"
+
+  - id: "cf-presc-003"
+    pregunta: "Desde cuando comienza a correr el computo del plazo de prescripcion de las obligaciones fiscales"
+    tipo: retrieval
+    articulos_esperados: ["159"]
+    tema: prescripcion
+    fuente: "UOLE S.A. impugna art. 159 por regular el comienzo del computo distinto al Codigo Civil"
+    evidencia: "art-0159.md: 'Los términos de prescripción de las acciones y poderes de la Autoridad de Aplicación, para determinar y exigir el pago de las obligaciones fiscales regidas por este Código, comenzarán a correr desde el 1º de enero siguiente al año al cual se refieren las obligaciones fiscales...'"
+
+  - id: "cf-presc-004"
+    pregunta: "Causales de interrupcion de la prescripcion de las acciones del fisco: reconocimiento de deuda e inicio del juicio de apremio"
+    tipo: retrieval
+    articulos_esperados: ["160"]
+    tema: prescripcion
+    fuente: "Frigorifico de la Costa y UOLE discuten interrupcion por demanda/recurso"
+    evidencia: "art-0160.md: 'La prescripción de las acciones y poderes de la Autoridad de Aplicación para determinar las obligaciones fiscales y exigir el pago de las mismas se interrumpirá: 1) Por el reconocimiento expreso o tácito de la obligación impositiva... 3) Por el inicio del juicio de apremio contra el contribuyente o responsable...'"
+
+  - id: "cf-presc-005"
+    pregunta: "Suspension del curso de la prescripcion por intimacion de pago, resolucion sancionatoria o determinacion de oficio"
+    tipo: retrieval
+    articulos_esperados: ["161"]
+    tema: prescripcion
+    fuente: "Frigorifico de la Costa: suspension por un año por notificacion de la Resolucion Determinativa; UOLE impugna art. 161"
+    evidencia: "art-0161.md: 'Se suspenderá por un (1) año el curso de la prescripción de las acciones y poderes de la Autoridad de Aplicación en los supuestos que siguen: a) Desde la fecha de intimación administrativa de pago de tributos determinados...'"
+
+  - id: "cf-presc-006"
+    pregunta: "Efecto de la suspension de la prescripcion respecto de los deudores solidarios"
+    tipo: retrieval
+    articulos_esperados: ["161"]
+    tema: prescripcion
+    fuente: "SEA Servicios y Alvarez Neumaticos: responsables solidarios con prescripcion en juego"
+    evidencia: "art-0161.md: 'En todos los casos previstos precedentemente, el efecto de la suspensión opera sobre la prescripción de las acciones y poderes de la Autoridad de Aplicación respecto de los deudores solidarios, si los hubiere.'"
+
+  - id: "cf-presc-007"
+    pregunta: "Computo de la prescripcion del Impuesto sobre los Ingresos Brutos cuando el contribuyente no se encuentra inscripto"
+    tipo: retrieval
+    articulos_esperados: ["159"]
+    tema: prescripcion
+    fuente: "apremios de IIBB (UOLE, Frigorifico, Alvarez, SEA)"
+    evidencia: "art-0159.md: 'Esta norma será de aplicación para las obligaciones de carácter instantáneo, para los tributos de base patrimonial en cuanto infrinjan normas de índole registral y para el Impuesto sobre los Ingresos Brutos, en cuanto el contribuyente no se encontrare inscripto, teniendo la obligación legal de hacerlo.'"
+
+  # ── INTERESES / RECARGOS ─────────────────────────────────────────
+  - id: "cf-int-001"
+    pregunta: "Interes resarcitorio por falta de pago en termino de las obligaciones fiscales (impuestos, anticipos, retenciones, percepciones y multas)"
+    tipo: retrieval
+    articulos_esperados: ["96"]
+    tema: intereses
+    fuente: "todas las sentencias reclaman intereses del CF sobre el capital adeudado"
+    evidencia: "art-0096.md: 'La falta total o parcial de pago de las deudas por Impuestos, Tasas, Contribuciones u otras obligaciones fiscales... que no se abonen dentro de los plazos establecidos al efecto, devengarán sin necesidad de interpelación alguna, desde sus respectivos vencimientos y hasta el día de pago... un interés anual...'"
+
+  - id: "cf-int-002"
+    pregunta: "Interes que se devenga en el juicio de apremio desde la interposicion de la demanda hasta el efectivo pago"
+    tipo: retrieval
+    articulos_esperados: ["104"]
+    tema: intereses
+    fuente: "Alvarez Neumaticos: intereses sobre la multa desde la fecha de interposicion de la demanda hasta su efectivo pago"
+    evidencia: "art-0104.md: 'En estos juicios se devengará, desde el momento de la interposición de la demanda y hasta el del efectivo pago, un interés anual que no podrá exceder, en el momento de su fijación, el de la tasa vigente que perciba el Banco de la Provincia de Buenos Aires...'"
+
+  - id: "cf-int-003"
+    pregunta: "Recargos por ingreso tardio de gravamenes por parte de los agentes de recaudacion"
+    tipo: retrieval
+    articulos_esperados: ["59"]
+    tema: intereses
+    fuente: "SEA Servicios (agente de recaudacion, recargos exigibles); Alvarez Neumaticos (agente de recaudacion)"
+    evidencia: "art-0059.md: 'El ingreso de los gravámenes por parte de los agentes de recaudación después de vencidos los plazos previstos al efecto hará surgir –sin necesidad de interpelación alguna la obligación de abonar juntamente con aquéllos los siguientes recargos calculados sobre el importe original con más lo establecido por el artículo 96 de este Código: a) Hasta cinco (5) días de retardo, el tres por ciento (3%)...'"
+
+  # ── MULTAS ───────────────────────────────────────────────────────
+  - id: "cf-multa-001"
+    pregunta: "Multa por omision de tributo: porcentaje aplicable sobre el impuesto dejado de abonar"
+    tipo: retrieval
+    articulos_esperados: ["61"]
+    tema: multas
+    fuente: "Alvarez Neumaticos y Frigorifico de la Costa: multa por omision ejecutada en el apremio"
+    evidencia: "art-0061.md: 'El incumplimiento total o parcial del pago de las obligaciones fiscales a su vencimiento, constituirá omisión de tributo y será pasible de una sanción de multa graduable entre el cinco por ciento (5%) y el cincuenta por ciento (50%) del monto de impuesto dejado de abonar.'"
+
+  - id: "cf-multa-002"
+    pregunta: "Multa por omision cometida por un agente de recaudacion: rango aplicable sobre el impuesto no retenido o percibido"
+    tipo: retrieval
+    articulos_esperados: ["61"]
+    tema: multas
+    fuente: "SEA Servicios y Alvarez Neumaticos (agentes de recaudacion con multa por omision)"
+    evidencia: "art-0061.md: 'Si el incumplimiento de la obligación fuese cometido por parte de un agente de recaudación, será pasible de una sanción de multa graduable entre el veinte por ciento (20%) y el ciento cincuenta por ciento (150%) del monto del impuesto no retenido o percibido.'"
+
+  - id: "cf-multa-003"
+    pregunta: "Multa por defraudacion fiscal: rango aplicable sobre el monto del gravamen defraudado al fisco"
+    tipo: retrieval
+    articulos_esperados: ["62"]
+    tema: multas
+    fuente: "SEA Servicios: multa por defraudacion que adquirio firmeza, ejecutada en el apremio"
+    evidencia: "art-0062.md: 'Incurrirán en defraudación fiscal y serán pasibles de una multa graduable entre un cincuenta por ciento (50%) y un trescientos por ciento (300%) del monto del gravamen defraudado al Fisco...'"
+
+  - id: "cf-multa-004"
+    pregunta: "Sancion por incumplimiento de los deberes formales establecidos en el Codigo Fiscal"
+    tipo: retrieval
+    articulos_esperados: ["60"]
+    tema: multas
+    fuente: "Frigorifico de la Costa: multa por infraccion a los deberes formales ejecutada en el apremio"
+    evidencia: "art-0060.md: 'El incumplimiento de los deberes formales establecidos en este Código, en otras leyes fiscales y demás disposiciones dictadas en su consecuencia, dentro de los plazos dispuestos al efecto, será reprimido -sin necesidad de requerimiento previo- con una multa que se graduará entre la suma de pesos veinticuatro mil trescientos sesenta y cinco ($24.365)...'"
+
+  - id: "cf-multa-005"
+    pregunta: "Responsabilidad solidaria de los integrantes de los organos de administracion de personas juridicas por el pago de las multas"
+    tipo: retrieval
+    articulos_esperados: ["63"]
+    tema: multas
+    fuente: "Alvarez Neumaticos y SEA: codemandados directores/socios solidarios por la multa"
+    evidencia: "art-0063.md: 'si la infracción fuera cometida por personas jurídicas regularmente constituidas, serán solidaria e ilimitadamente responsables para el pago de la misma los integrantes de los órganos de administración.'"
+
+  - id: "cf-multa-006"
+    pregunta: "Eximente de la multa por omision: error excusable de hecho o de derecho"
+    tipo: retrieval
+    articulos_esperados: ["61"]
+    tema: multas
+    fuente: "defensas de los contribuyentes en los apremios sobre procedencia de la multa"
+    evidencia: "art-0061.md: 'No incurrirá en la infracción reprimida, quien demuestra haber dejado de cumplir total o parcialmente de su obligación tributaria por error excusable de hecho o de derecho.'"
+
+  # ── TITULO EJECUTIVO / INHABILIDAD / APREMIO ─────────────────────
+  - id: "cf-titulo-001"
+    pregunta: "Que actos administrativos constituyen titulo ejecutivo habil para ejecutar por via de apremio la deuda fiscal"
+    tipo: retrieval
+    articulos_esperados: ["104"]
+    tema: titulo_ejecutivo
+    fuente: "base de todos los apremios; titulos ejecutivos emitidos por ARBA"
+    evidencia: "art-0104.md: 'Se podrá ejecutar por vía de apremio y sin previa intimación de pago, la deuda por gravámenes, intereses y multas no abonadas en los términos establecidos y resultantes de: a) Resolución definitiva de la Autoridad de Aplicación. b) Decisión del Tribunal Fiscal... c) Declaración jurada. d) Liquidación administrativa... e) Padrones de contribuyentes.'"
+
+  - id: "cf-titulo-002"
+    pregunta: "Formas extrinsecas que debe contener el titulo ejecutivo: identificacion del legitimado pasivo, firma, lugar y fecha, y monto total del credito"
+    tipo: retrieval
+    articulos_esperados: ["167"]
+    tema: titulo_ejecutivo
+    fuente: "Gonzalez Moran y Giannino: excepcion de inhabilidad de titulo por error extrinseco / falta de legitimacion pasiva"
+    evidencia: "art-0167.md: 'Las formas extrínsecas a las que se refiere el inciso b) del Artículo 6º de la Ley Nº 9.122, son exclusivamente la identificación del legitimado pasivo, la firma del funcionario autorizado, la indicación de lugar y fecha de creación y el monto total del crédito.'"
+
+  - id: "cf-titulo-003"
+    pregunta: "Caracter de titulo suficiente para apremio de las liquidaciones y determinaciones administrativas emitidas por sistemas de computacion"
+    tipo: retrieval
+    articulos_esperados: ["167"]
+    tema: titulo_ejecutivo
+    fuente: "titulos ejecutivos emitidos por ARBA por sistemas de computacion en todos los apremios"
+    evidencia: "art-0167.md: 'Las liquidaciones y/o determinaciones administrativas expedidas por la Autoridad de Aplicación, conforme la autorización del artículo 42 por medio de sistemas de computación, constituirán título suficiente a los efectos de la notificación, intimación y apremio, sin que se exijan los recaudos del artículo 114.'"
+
+  - id: "cf-titulo-004"
+    pregunta: "Posibilidad de la Autoridad de Aplicacion de proponer allanamiento, desistimiento o reliquidacion de la deuda cuando se acredita ausencia de causa de la pretension fiscal"
+    tipo: retrieval
+    articulos_esperados: ["104"]
+    tema: titulo_ejecutivo
+    fuente: "Gonzalez Moran y Alvarez Neumaticos: desistimiento parcial y reliquidacion de la deuda por error o exencion"
+    evidencia: "art-0104.md: 'Se exceptúan de lo dispuesto precedentemente aquellos supuestos en los que se acredite total o parcialmente la ausencia de causa de la pretensión fiscal, habilitándose a la Autoridad de Aplicación a proponer el allanamiento, desistimiento, archivo o reliquidación de la deuda en el marco del proceso judicial...'"
+
+  - id: "cf-titulo-005"
+    pregunta: "Reclamo contra el importe requerido en el apremio: solo por via de repeticion y previo pago"
+    tipo: retrieval
+    articulos_esperados: ["104"]
+    tema: titulo_ejecutivo
+    fuente: "limitacion cognoscitiva del juicio de apremio invocada por el Fisco (Giannino)"
+    evidencia: "art-0104.md: 'Iniciado el proceso de apremio, no se admitirá ningún tipo de reclamo administrativo contra el importe requerido sino por la vía de la repetición y previo pago de las costas y gastos del juicio e intereses que corresponda.'"
+
+  - id: "cf-titulo-006"
+    pregunta: "Apremio para exigir el pago de anticipos fiscales no ingresados sin previa determinacion de oficio (pago a cuenta)"
+    tipo: retrieval
+    articulos_esperados: ["58"]
+    tema: titulo_ejecutivo
+    fuente: "apremios de IIBB por anticipos y deuda por declaracion jurada"
+    evidencia: "art-0058.md: 'En aquellos supuestos en que los contribuyentes o responsables no ingresen uno o más de los anticipos fiscales liquidados por la Autoridad de Aplicación, ésta podrá requerirles el pago de los mismos por vía de apremio.'"
+
+  # ── MEDIDAS CAUTELARES (APREMIO) ─────────────────────────────────
+  - id: "cf-cautelar-001"
+    pregunta: "Facultad de ARBA de trabar embargos y medidas cautelares por las sumas reclamadas en el juicio de apremio"
+    tipo: retrieval
+    articulos_esperados: ["14"]
+    tema: cautelares
+    fuente: "Gonzalez Moran: pedido de oficio de reinscripcion de embargo; embargos en apremios"
+    evidencia: "art-0014.md: 'La Agencia de Recaudación de la Provincia de Buenos Aires podrá decretar el embargo de cuentas bancarias, fondos y valores depositados en entidades financieras, o de bienes de cualquier tipo o naturaleza, inhibiciones generales de bienes y adoptar otras medidas cautelares tendientes a garantizar el recupero de la deuda en ejecución.'"
+
+  # ── SOLIDARIDAD / RESPONSABLES / AGENTES DE RECAUDACION ──────────
+  - id: "cf-solid-001"
+    pregunta: "Quienes son responsables del cumplimiento de las obligaciones fiscales de los contribuyentes, incluidos los agentes de recaudacion"
+    tipo: retrieval
+    articulos_esperados: ["21"]
+    tema: solidaridad
+    fuente: "SEA Servicios y Alvarez Neumaticos: responsabilidad de directores y de agentes de recaudacion"
+    evidencia: "art-0021.md: 'Los agentes de recaudación, por los gravámenes que omitieron retener o percibir, o que, retenidos o percibidos no ingresaron en la forma y tiempo que establezcan las normas respectivas.'"
+
+  - id: "cf-solid-002"
+    pregunta: "Responsabilidad solidaria e ilimitada de los responsables con el contribuyente por el pago de los gravamenes"
+    tipo: retrieval
+    articulos_esperados: ["24"]
+    tema: solidaridad
+    fuente: "SEA Servicios: solidaridad de los Sres. Stagno; el Fisco puede demandar la deuda total a cualquiera"
+    evidencia: "art-0024.md: 'Los responsables indicados en los artículos 21 y 22, responden en forma solidaria e ilimitada con el contribuyente por el pago de los gravámenes.'"
+
+  - id: "cf-solid-003"
+    pregunta: "Procedimiento para hacer efectiva la solidaridad: debe promoverse contra todos los responsables a quienes se pretende obligar"
+    tipo: retrieval
+    articulos_esperados: ["24"]
+    tema: solidaridad
+    fuente: "Alvarez Neumaticos: ejecucion contra la sociedad y los codemandados solidariamente"
+    evidencia: "art-0024.md: 'El proceso para hacer efectiva la solidaridad, deberá promoverse contra todos los responsables a quienes, en principio, se pretende obligar, debiendo extenderse la iniciación de los procedimientos administrativos a todos los involucrados conforme este artículo.'"
+
+  - id: "cf-solid-004"
+    pregunta: "Responsabilidad de los integrantes de los organos de administracion de personas juridicas por las obligaciones fiscales"
+    tipo: retrieval
+    articulos_esperados: ["21"]
+    tema: solidaridad
+    fuente: "SEA Servicios: inconstitucionalidad de la responsabilidad personal y solidaria de los Directores"
+    evidencia: "art-0021.md: 'Los integrantes de los órganos de administración, o quienes sean representantes legales, de personas jurídicas; asociaciones, entidades y empresas, con o sin personería jurídica... cuando unas y otros sean consideradas por las Leyes tributarias como unidades económicas para la atribución del hecho imponible'"
+
+  # ── INGRESOS BRUTOS ──────────────────────────────────────────────
+  - id: "cf-iibb-001"
+    pregunta: "Hecho imponible del Impuesto sobre los Ingresos Brutos: ejercicio habitual y a titulo oneroso de actividad en la Provincia"
+    tipo: retrieval
+    articulos_esperados: ["182"]
+    tema: iibb
+    fuente: "UOLE, Frigorifico, Alvarez, Goldberg: apremios por IIBB"
+    evidencia: "art-0182.md: 'El ejercicio habitual y a título oneroso en jurisdicción de la provincia de Buenos Aires, del comercio, industria, profesión, oficio, negocio, locaciones de bienes, obras y servicios... estará alcanzada con el impuesto sobre los Ingresos Brutos en las condiciones que se determinan en los artículos siguientes.'"
+
+  - id: "cf-iibb-002"
+    pregunta: "Base imponible del Impuesto sobre los Ingresos Brutos: ingresos brutos devengados durante el periodo fiscal"
+    tipo: retrieval
+    articulos_esperados: ["187"]
+    tema: iibb
+    fuente: "apremios de IIBB con base imponible determinada por ARBA"
+    evidencia: "art-0187.md: 'el gravamen se determinará sobre la base de los ingresos brutos devengados durante el período fiscal por el ejercicio de la actividad gravada. Se considera ingreso bruto el valor o monto total... devengados en concepto de ventas de bienes, de remuneraciones totales obtenidas por los servicios...'"
+
+  - id: "cf-iibb-003"
+    pregunta: "Conceptos que no integran la base imponible del Impuesto sobre los Ingresos Brutos"
+    tipo: retrieval
+    articulos_esperados: ["188"]
+    tema: iibb
+    fuente: "determinacion de la base imponible de IIBB en los apremios"
+    evidencia: "art-0188.md: 'No integran la base imponible, los siguientes conceptos: a) Los importes correspondientes a impuestos internos, impuesto al Valor Agregado –débito fiscal-, impuesto sobre los Combustibles Líquidos y Gas Natural...'"
+
+  # ── IMPUESTO INMOBILIARIO ────────────────────────────────────────
+  - id: "cf-inmob-001"
+    pregunta: "Quienes son contribuyentes del impuesto inmobiliario: titulares de dominio, usufructuarios y poseedores a titulo de dueño"
+    tipo: retrieval
+    articulos_esperados: ["169"]
+    tema: inmobiliario
+    fuente: "Giannino, Saens Briones, Escuela Florida: apremios por impuesto inmobiliario; legitimacion pasiva"
+    evidencia: "art-0169.md: 'Los titulares de dominio, los superficiarios, los usufructuarios y los poseedores a título de dueño pagarán anualmente por los inmuebles situados en la Provincia el impuesto establecido en el presente Título...'"
+
+  - id: "cf-inmob-002"
+    pregunta: "Condicion de contribuyente del impuesto inmobiliario de los poseedores a titulo de dueño y desvinculacion del titular de dominio"
+    tipo: retrieval
+    articulos_esperados: ["169-bis"]
+    tema: inmobiliario
+    fuente: "Giannino: excepcion de inhabilidad de titulo por falta de legitimacion pasiva, cita art. 169 bis CF"
+    evidencia: "art-0169-bis.md: 'Los poseedores a título de dueño revisten la calidad de contribuyentes del impuesto a partir del momento en que adquieran la posesión del inmueble que se trate, en tanto comuniquen fehacientemente tal condición a la Agencia de Recaudación de la Provincia de Buenos Aires...'"
+
+  - id: "cf-inmob-003"
+    pregunta: "Exenciones del impuesto inmobiliario: inmuebles del Estado y sus organismos descentralizados"
+    tipo: retrieval
+    articulos_esperados: ["177"]
+    tema: inmobiliario
+    fuente: "Giannino: inmueble expropiado por la Provincia / Municipalidad"
+    evidencia: "art-0177.md: 'Están exentos de este impuesto: a) El Estado Nacional, estados provinciales, la Ciudad Autónoma de Buenos Aires, las municipalidades, y sus organismos descentralizados o autárquicos, salvo aquellos que realicen actos de comercio con la venta de bienes o prestación de servicios a terceros.'"
+
+  # ── IMPUESTO AUTOMOTOR ───────────────────────────────────────────
+  - id: "cf-auto-001"
+    pregunta: "Hecho imponible y base imponible del impuesto a los automotores radicados en la Provincia"
+    tipo: retrieval
+    articulos_esperados: ["228"]
+    tema: automotor
+    fuente: "Gonzalez Moran: apremio por impuesto automotor dominio AE775OY"
+    evidencia: "art-0228.md: 'Los propietarios de vehículos automotores radicados en la Provincia y/o los adquirentes de los mismos que no hayan registrado la transferencia de dominio, pagarán anualmente el impuesto que, según los diferentes modelo-año, modelo de fabricación, tipos, categorías y/o valuaciones, se establezca en la Ley Impositiva.'"
+
+  - id: "cf-auto-002"
+    pregunta: "Exenciones del impuesto a los automotores: vehiculos destinados al uso de personas con discapacidad y del Estado"
+    tipo: retrieval
+    articulos_esperados: ["243"]
+    tema: automotor
+    fuente: "Gonzalez Moran: desistimiento parcial por estar exento de pago el dominio AE775OY (arts. 228 y 244 CF citados en sentencia)"
+    evidencia: "art-0243.md: 'Están exentos de este impuesto: a) El Estado Nacional, provincial y las municipalidades, y sus organismos descentralizados y autárquicos... f) Los vehículos destinados al uso de personas que padezcan una discapacidad...'"
+
+  # ── DETERMINACION DE OFICIO ──────────────────────────────────────
+  - id: "cf-detof-001"
+    pregunta: "Procedencia de la determinacion de oficio cuando no se presenta declaracion jurada o resulta inexacta"
+    tipo: retrieval
+    articulos_esperados: ["44"]
+    tema: determinacion_oficio
+    fuente: "Frigorifico de la Costa y SEA: Resolucion de Inicio de Procedimiento Determinativo y Resolucion Determinativa"
+    evidencia: "art-0044.md: 'Cuando el contribuyente o responsable no hubiere presentado declaración jurada o la misma resultare inexacta, por falsedad o error en los datos o errónea aplicación de las normas fiscales... la Autoridad de Aplicación determinará de oficio la obligación fiscal, sobre base cierta o presunta.'"
+
+  - id: "cf-detof-002"
+    pregunta: "Determinacion de oficio sobre base cierta: cuando el contribuyente aporta todos los elementos comprobatorios de los hechos imponibles"
+    tipo: retrieval
+    articulos_esperados: ["45"]
+    tema: determinacion_oficio
+    fuente: "procedimiento determinativo previo a los titulos ejecutivos de los apremios"
+    evidencia: "art-0045.md: 'La determinación de oficio se practicará sobre base cierta cuando el contribuyente o los responsables suministren a la Autoridad de Aplicación todos los elementos comprobatorios de las operaciones o situaciones que constituyen hechos imponibles...'"
+
+  - id: "cf-detof-003"
+    pregunta: "Determinacion de oficio sobre base presunta"
+    tipo: retrieval
+    articulos_esperados: ["46"]
+    tema: determinacion_oficio
+    fuente: "determinaciones de oficio que respaldan las deudas de IIBB ejecutadas"
+    evidencia: "art-0046.md: 'Cuando no se cumplan las condiciones establecidas en el artículo anterior, la Autoridad de Aplicación practicará la determinación de oficio sobre base presunta, considerando todos los hechos y circunstancias que, por su vinculación o conexión con las normas fiscales, se conceptúen como hecho imponible...'"
+
+  # ── REPETICION ───────────────────────────────────────────────────
+  - id: "cf-repet-001"
+    pregunta: "Demanda de repeticion de gravamenes pagados en forma indebida o sin causa"
+    tipo: retrieval
+    articulos_esperados: ["133"]
+    tema: repeticion
+    fuente: "art. 104 deriva el reclamo en el apremio a la via de repeticion"
+    evidencia: "art-0133.md: 'Los contribuyentes o responsables podrán interponer ante la Autoridad de Aplicación demandas de repetición de los gravámenes y sus accesorios, cuando consideren que el pago hubiere sido efectuado en forma indebida o sin causa...'"
+
+  # ── DOMICILIO FISCAL ─────────────────────────────────────────────
+  - id: "cf-domic-001"
+    pregunta: "Concepto de domicilio fiscal de los contribuyentes y responsables y su caracter de domicilio constituido para notificaciones"
+    tipo: retrieval
+    articulos_esperados: ["32"]
+    tema: domicilio_fiscal
+    fuente: "notificaciones de las disposiciones determinativas y de los titulos ejecutivos en los apremios"
+    evidencia: "art-0032.md: 'El domicilio fiscal de los contribuyentes y demás responsables, tiene el carácter de domicilio constituido, siendo válidas y vinculantes todas las notificaciones administrativas y judiciales que allí se realicen.'"
+
+  # ── IMPUESTO DE SELLOS ───────────────────────────────────────────
+  - id: "cf-sellos-001"
+    pregunta: "Actos, contratos y operaciones onerosos concertados fuera de la Provincia alcanzados por el impuesto de sellos"
+    tipo: retrieval
+    articulos_esperados: ["253"]
+    tema: sellos
+    fuente: "tributo provincial regulado por el CF (cobertura del corpus)"
+    evidencia: "art-0253.md: 'Los actos, contratos y operaciones de carácter oneroso concertados en instrumentos públicos o privados, fuera de la Provincia, también se encuentran sujetos al pago del impuesto en los siguientes casos: a) Cuando los bienes objeto de las transacciones se encuentren radicados en el territorio Provincial.'"
+
+  # ── TRAMPA (fuera del Codigo Fiscal PBA) ─────────────────────────
+  - id: "cf-trampa-001"
+    pregunta: "Alicuota y base imponible del Impuesto a las Ganancias para personas juridicas"
+    tipo: retrieval
+    articulos_esperados: []
+    tema: trampa
+    fuente: "trampa: tributo nacional"
+    evidencia: "Fuera del CF PBA: el Impuesto a las Ganancias es un tributo NACIONAL (Ley 20.628, AFIP/ARCA), no provincial. El CF PBA solo regula tributos provinciales (IIBB, inmobiliario, automotor, sellos). Ningun articulo del corpus crea ni regula el Impuesto a las Ganancias."
+
+  - id: "cf-trampa-002"
+    pregunta: "Credito fiscal y debito fiscal en el Impuesto al Valor Agregado (IVA)"
+    tipo: retrieval
+    articulos_esperados: []
+    tema: trampa
+    fuente: "trampa: tributo nacional"
+    evidencia: "Fuera del CF PBA: el IVA es un tributo NACIONAL (Ley 23.349). El CF PBA solo lo menciona como concepto a deducir de la base imponible de IIBB (art-0188.md: 'impuesto al Valor Agregado –débito fiscal-'), pero NO lo crea ni regula su mecanica de credito/debito fiscal."
+
+  - id: "cf-trampa-003"
+    pregunta: "Tasa municipal de seguridad e higiene y requisitos de habilitacion comercial"
+    tipo: retrieval
+    articulos_esperados: []
+    tema: trampa
+    fuente: "trampa: tributo municipal (alineado con trampa-001 del dataset de apremios)"
+    evidencia: "Fuera del CF PBA: las tasas de seguridad e higiene y las habilitaciones comerciales son competencia MUNICIPAL (ordenanzas fiscales de cada municipio), no provincial. El CF PBA no regula tasas municipales."
+
+  - id: "cf-trampa-004"
+    pregunta: "Pena de prision por el delito de evasion tributaria agravada del Regimen Penal Tributario"
+    tipo: retrieval
+    articulos_esperados: []
+    tema: trampa
+    fuente: "trampa: norma penal nacional"
+    evidencia: "Fuera del CF PBA: las penas de prision por evasion estan en el Regimen Penal Tributario NACIONAL (Ley 27.430, Titulo IX). El CF PBA solo regula sanciones administrativas (multas por omision/defraudacion, arts. 61 y 62), no penas privativas de libertad."
+
+  - id: "cf-trampa-005"
+    pregunta: "Plazo de prescripcion de tributos en el Codigo Fiscal de la Ciudad Autonoma de Buenos Aires"
+    tipo: retrieval
+    articulos_esperados: []
+    tema: trampa
+    fuente: "trampa: normativa de otra jurisdiccion (CABA)"
+    evidencia: "Fuera del CF PBA: la prescripcion de tributos de CABA se rige por el Codigo Fiscal de la Ciudad Autonoma de Buenos Aires, otra jurisdiccion. El corpus es exclusivamente el Codigo Fiscal de la Provincia de Buenos Aires (art-0157.md y ss.)."
+
+  - id: "cf-trampa-006"
+    pregunta: "Aportes y contribuciones de la seguridad social y su regimen de retenciones"
+    tipo: retrieval
+    articulos_esperados: []
+    tema: trampa
+    fuente: "trampa: regimen nacional de seguridad social"
+    evidencia: "Fuera del CF PBA: los aportes y contribuciones de la seguridad social son de competencia NACIONAL (ANSES/ARCA, Ley 24.241 y concordantes). El CF PBA no regula recursos de la seguridad social."
