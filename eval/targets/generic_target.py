@@ -21,11 +21,13 @@ class GenericTarget(Target):
         ingest_endpoint: str = "/ingest",
         reindex_endpoint: str | None = "/reindex",
         query_endpoint: str = "/query",
+        retrieve_endpoint: str = "/retrieve",
     ):
         super().__init__(name, base_url, modes)
         self._ingest_endpoint = ingest_endpoint
         self._reindex_endpoint = reindex_endpoint
         self._query_endpoint = query_endpoint
+        self._retrieve_endpoint = retrieve_endpoint
 
     async def upload_document(self, file_path: Path) -> bool:
         url = f"{self.base_url}{self._ingest_endpoint}"
@@ -85,6 +87,44 @@ class GenericTarget(Target):
             return TargetResult(
                 target_name=self.name,
                 mode=mode,
+                question=question,
+                answer="",
+                latency_ms=elapsed,
+                error=str(e),
+            )
+
+    async def retrieve(self, question: str, k: int = 5) -> TargetResult:
+        """Contrato retrieval-only (ADR-003): POST /retrieve -> chunks con metadata de artículo."""
+        url = f"{self.base_url}{self._retrieve_endpoint}"
+        start = time.time()
+        try:
+            async with httpx.AsyncClient(timeout=120) as client:
+                resp = await client.post(url, json={"query": question, "k": k})
+            elapsed = (time.time() - start) * 1000
+            if resp.status_code != 200:
+                return TargetResult(
+                    target_name=self.name,
+                    mode="retrieve",
+                    question=question,
+                    answer="",
+                    latency_ms=elapsed,
+                    error=f"HTTP {resp.status_code}: {resp.text[:200]}",
+                )
+            chunks = resp.json().get("chunks", [])
+            return TargetResult(
+                target_name=self.name,
+                mode="retrieve",
+                question=question,
+                answer="",
+                latency_ms=elapsed,
+                retrieved_chunks=[c.get("text", "") for c in chunks],
+                retrieved_meta=chunks,
+            )
+        except Exception as e:
+            elapsed = (time.time() - start) * 1000
+            return TargetResult(
+                target_name=self.name,
+                mode="retrieve",
                 question=question,
                 answer="",
                 latency_ms=elapsed,

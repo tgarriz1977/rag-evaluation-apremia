@@ -21,6 +21,7 @@ class TargetResult:
         output_tokens: int = 0,
         retrieved_chunks: list[str] | None = None,
         error: Optional[str] = None,
+        retrieved_meta: list[dict] | None = None,
     ):
         self.target_name = target_name
         self.mode = mode
@@ -31,6 +32,7 @@ class TargetResult:
         self.output_tokens = output_tokens
         self.retrieved_chunks = retrieved_chunks or []
         self.error = error
+        self.retrieved_meta = retrieved_meta or []
 
 
 class Target(ABC):
