@@ -127,6 +127,7 @@ def crear_targets(cfg: dict, filtro: list[str] | None = None) -> list:
                 ingest_endpoint=tcfg.get("ingest_endpoint", "/ingest"),
                 reindex_endpoint=tcfg.get("reindex_endpoint"),
                 query_endpoint=tcfg.get("query_endpoint", "/query"),
+                retrieve_endpoint=tcfg.get("retrieve_endpoint", "/retrieve"),
             )
         targets.append(t)
 

@@ -59,6 +59,15 @@ targets:
     reindex_endpoint: "/reindex"
     query_endpoint: "/query"
 
+  langchain_local:
+    name: "LangChain (local)"
+    base_url: "http://localhost:8011"
+    modes: [retrieve, simple, multi-query]
+    ingest_endpoint: "/ingest"
+    reindex_endpoint: "/reindex"
+    query_endpoint: "/query"
+    retrieve_endpoint: "/retrieve"
+
   graphrag_ms:
     name: "MS GraphRAG"
     base_url: "https://graphrag-ms.test.arba.gov.ar"
@@ -77,3 +86,7 @@ targets:
     modes:
       - chat
     # Usa target especial (ragflow.py) — no endpoints simples
+
+retrieval:
+  ks: [1, 3, 5, 10]
+  umbral: { recall_at_5: 0.90, mrr: 0.70 }
