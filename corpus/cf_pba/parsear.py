@@ -4,8 +4,13 @@ import re
 from dataclasses import dataclass, field
 from html import unescape
 
+# Sufijos ordinales latinos del CF real, de MÁS LARGO a MÁS CORTO (evita match parcial:
+# "duodecies" no debe partir como "decies", ni "septies" como "ter"). quinquies admite
+# la forma con tilde del CF real ("quinqués") y sin tilde. _RE_ART mantiene re.I.
 _RE_ART = re.compile(
-    r"^ART[ÍI]CULO\s+(\d+)\s*(?:°|º)?\s*(bis|ter|qu[aá]ter|quinquies|sexies|septies)?\s*\.?", re.I)
+    r"^ART[ÍI]CULO\s+(\d+)\s*(?:°|º)?\s*"
+    r"(duodecies|undecies|decies|nonies|octies|septies|sexies|quinqu(?:ies|és|es)|qu[aá]ter|ter|bis)?"
+    r"\s*\.?", re.I)
 _RE_SEGUN = re.compile(r"\(Texto según (Ley \d+)\)", re.I)
 # Case-SENSITIVE a propósito (sin re.I): en el CF real los headings estructurales
 # van centrados y EN MAYÚSCULAS ("LIBRO PRIMERO", "TÍTULO I", "CAPÍTULO I", "ANEXO").
@@ -32,7 +37,9 @@ class Articulo:
     def slug(self) -> str:
         partes = self.numero.split()
         base = f"art-{int(partes[0]):04d}"
-        return base + ("-" + "-".join(partes[1:]) if len(partes) > 1 else "")
+        # Normalizá la tilde del sufijo ("quinqués" → "quinques") para un slug/filename ASCII.
+        sufijos = [p.replace("é", "e").replace("á", "a") for p in partes[1:]]
+        return base + ("-" + "-".join(sufijos) if sufijos else "")
 
 
 def _a_lineas(html: str) -> list[str]:
@@ -46,8 +53,10 @@ def parsear(html: str) -> list["Articulo"]:
     actual: Articulo | None = None
     libro = titulo = capitulo = ""
     for linea in _a_lineas(html):
-        if _RE_ANEXO.match(linea):
-            break  # anexo-tabla final: fuera del corpus v1
+        if _RE_ANEXO.match(linea) and arts:
+            break  # SOLO un anexo-tabla TRAILING (tras >=1 artículo) corta. El CF real
+            # es el "ANEXO I" del Texto Ordenado (Res. 39/11): su "ANEXO I" de CABECERA
+            # va antes del art. 1 y NO debe cortar (con `and arts` no dispara ahí).
         if _RE_LIBRO.match(linea):
             libro, titulo, capitulo = linea, "", ""
             continue
