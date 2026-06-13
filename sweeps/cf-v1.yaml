@@ -1,0 +1,12 @@
+# sweeps/cf-v1.yaml — ronda 1 de la campaña EXP-002 (gruesa; el /goal la refina en cf-v2, cf-v3…)
+escenario: codigo-fiscal
+nombre: cf-v1
+target: langchain_local
+golden_version: 1
+ks: [1, 3, 5, 10]
+umbral: { recall_at_5: 0.90, mrr: 0.70 }
+dimensiones:
+  corpus_variant: [por-articulo, por-capitulo, doc-unico]
+  chunk_size: [500, 1000]
+  chunk_overlap: [100, 200]
+  k: [5, 10]
