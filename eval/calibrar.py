@@ -16,7 +16,7 @@ ESCENARIO = "codigo-fiscal"
 def _query_ids_dumpeadas(path: Path) -> set:
     if not path.exists():
         return set()
-    return {json.loads(l)["query_id"] for l in path.read_text().splitlines() if l.strip()}
+    return {json.loads(line)["query_id"] for line in path.read_text().splitlines() if line.strip()}
 
 
 async def dump_scores(target, out_path: Path, k: int = 10, escenario: str = ESCENARIO) -> None:
@@ -52,10 +52,10 @@ async def dump_scores(target, out_path: Path, k: int = 10, escenario: str = ESCE
 def cargar_queries(dump_path: Path) -> list[dict]:
     """Carga el dump, agrupa por query_id y dedupea a artículos distintos (vía calibracion.dedup_arts)."""
     por_q: dict[str, dict] = {}
-    for l in dump_path.read_text().splitlines():
-        if not l.strip():
+    for line in dump_path.read_text().splitlines():
+        if not line.strip():
             continue
-        r = json.loads(l)
+        r = json.loads(line)
         q = por_q.setdefault(r["query_id"], {"id": r["query_id"], "tema": r["tema"],
                                              "es_trampa": r["es_trampa"], "hits": []})
         q["hits"].append(r)
