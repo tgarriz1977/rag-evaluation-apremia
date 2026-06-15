@@ -62,3 +62,39 @@ PARAMS = {
     "gap": lambda: [round(0.005 * i, 3) for i in range(21)],                    # 0.000..0.100
     "znorm": lambda: [float("-inf")] + [round(0.1 * i, 1) for i in range(26)],  # -inf, 0.0..2.5
 }
+
+
+def metricas_punto(queries: list[dict], estrategia, param) -> dict:
+    """Un pase: recall_at_10_post (efectivas con >=1 positivo tras filtro / efectivas),
+    fuga_trampa (q=trampas con >=1 art, art=total arts), ruido_in_corpus (promedio de arts
+    in-corpus NO-esperados sobre las efectivas)."""
+    rec_ok = rec_tot = ruido_tot = fuga_q = fuga_art = 0
+    for q in queries:
+        ret = estrategia(q["arts"], param)
+        if q["es_trampa"]:
+            if ret:
+                fuga_q += 1
+                fuga_art += len(ret)
+        else:
+            rec_tot += 1
+            if any(a["es_positivo"] for a in ret):
+                rec_ok += 1
+            ruido_tot += sum(1 for a in ret if not a["es_positivo"])
+    return {
+        "recall_at_10_post": rec_ok / rec_tot if rec_tot else math.nan,
+        "fuga_trampa_q": fuga_q,
+        "fuga_trampa_art": fuga_art,
+        "ruido_in_corpus": ruido_tot / rec_tot if rec_tot else math.nan,
+    }
+
+
+def desglose_tema(queries: list[dict], estrategia, param) -> dict:
+    """recall_at_10_post desagregado por tema (solo efectivas)."""
+    por_tema: dict[str, list[int]] = {}
+    for q in queries:
+        if q["es_trampa"]:
+            continue
+        ret = estrategia(q["arts"], param)
+        ok = 1 if any(a["es_positivo"] for a in ret) else 0
+        por_tema.setdefault(q["tema"], []).append(ok)
+    return {t: sum(v) / len(v) for t, v in por_tema.items()}

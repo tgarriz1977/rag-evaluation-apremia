@@ -64,3 +64,40 @@ def test_registries_existen():
     assert PARAMS["piso"]()[0] == 0.0                  # incluye el ancla sin-filtro
     assert PARAMS["gap"]()[0] == 0.0
     assert PARAMS["znorm"]()[0] == float("-inf")
+
+
+from eval.calibracion import metricas_punto, desglose_tema, piso
+
+# 2 efectivas + 1 trampa. Efectiva A: positivo 157 + ruido 137. Efectiva B: solo positivo 96.
+QUERIES = [
+    {"id": "A", "tema": "presc", "es_trampa": False, "n_dup": 0, "arts": [
+        {"articulo": "158", "score": 0.576, "es_positivo": False, "derogado": False},
+        {"articulo": "157", "score": 0.519, "es_positivo": True, "derogado": False},
+        {"articulo": "137", "score": 0.505, "es_positivo": False, "derogado": False}]},
+    {"id": "B", "tema": "int", "es_trampa": False, "n_dup": 0, "arts": [
+        {"articulo": "96", "score": 0.560, "es_positivo": True, "derogado": False}]},
+    {"id": "T", "tema": "trampa", "es_trampa": True, "n_dup": 0, "arts": [
+        {"articulo": "188", "score": 0.540, "es_positivo": False, "derogado": False}]},
+]
+
+
+def test_metricas_punto_recall_fuga_ruido():
+    # τ=0.55: A retiene 158(0.576) → sin positivo (157=0.519<0.55) → recall pierde A;
+    #         B retiene 96(0.560) positivo → recall ok; T retiene 188(0.540<0.55? no) → sin fuga
+    m = metricas_punto(QUERIES, piso, 0.55)
+    assert m["recall_at_10_post"] == 0.5            # 1/2 efectivas con positivo
+    assert m["fuga_trampa_q"] == 0 and m["fuga_trampa_art"] == 0
+    assert m["ruido_in_corpus"] == 0.5              # A retiene 158 (no-positivo) → 1 ruido / 2 efectivas
+
+
+def test_metricas_punto_sin_filtro_recall_total_y_fuga_max():
+    m = metricas_punto(QUERIES, piso, 0.0)
+    assert m["recall_at_10_post"] == 1.0            # ambas efectivas tienen su positivo
+    assert m["fuga_trampa_q"] == 1                  # la trampa retiene 188
+    assert m["ruido_in_corpus"] == 1.0             # A: 158+137 no-positivos=2, B: 0 → (2+0)/2
+
+
+def test_desglose_tema():
+    d = desglose_tema(QUERIES, piso, 0.0)
+    assert d["presc"] == 1.0 and d["int"] == 1.0    # recall por tema (solo efectivas)
+    assert "trampa" not in d
