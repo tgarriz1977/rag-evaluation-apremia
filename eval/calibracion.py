@@ -29,16 +29,18 @@ def piso(arts: list[dict], tau: float) -> list[dict]:
 
 
 def gap(arts: list[dict], margen: float) -> list[dict]:
-    """Gap-abstención: si top1-top2 < margen abstener toda la query; si no retener > top1-margen.
+    """Gap-abstención: margen<=0 = sin-filtro (ancla, devuelve todo). Para margen>0: si top1-top2
+    < margen abstener toda la query; si no retener score >= top1-margen.
     top1/top2 = mejores DOS artículos distintos (arts ya viene ordenado desc)."""
     if not arts:
         return []
+    if margen <= 0:
+        return list(arts)
     top1 = arts[0]["score"]
     top2 = arts[1]["score"] if len(arts) > 1 else float("-inf")
     if top1 - top2 < margen:
         return []
-    threshold = top1 - margen if margen > 0 else float("-inf")
-    return [a for a in arts if a["score"] > threshold]
+    return [a for a in arts if a["score"] >= top1 - margen]
 
 
 def znorm(arts: list[dict], z_star: float) -> list[dict]:
