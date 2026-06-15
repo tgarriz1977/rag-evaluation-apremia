@@ -21,3 +21,42 @@ def dedup_arts(hits: list[dict]) -> tuple[list[dict], int]:
                          "derogado": bool(h.get("derogado", False))}
     arts = sorted(mejor.values(), key=lambda a: a["score"], reverse=True)
     return arts, con_art - len(mejor)
+
+
+def piso(arts: list[dict], tau: float) -> list[dict]:
+    """Piso plano: retener score >= τ; abstención si ninguno."""
+    return [a for a in arts if a["score"] >= tau]
+
+
+def gap(arts: list[dict], margen: float) -> list[dict]:
+    """Gap-abstención: si top1-top2 < margen abstener toda la query; si no retener > top1-margen.
+    top1/top2 = mejores DOS artículos distintos (arts ya viene ordenado desc)."""
+    if not arts:
+        return []
+    top1 = arts[0]["score"]
+    top2 = arts[1]["score"] if len(arts) > 1 else float("-inf")
+    if top1 - top2 < margen:
+        return []
+    threshold = top1 - margen if margen > 0 else float("-inf")
+    return [a for a in arts if a["score"] > threshold]
+
+
+def znorm(arts: list[dict], z_star: float) -> list[dict]:
+    """Normalización per-query: z_i=(score-μ)/σ sobre los artículos distintos; retener z_i >= z*.
+    σ==0 (o 1 artículo) -> z=0 -> solo pasa si z* <= 0 (el baseline z*=-inf devuelve todo)."""
+    if not arts:
+        return []
+    scores = [a["score"] for a in arts]
+    mu = statistics.fmean(scores)
+    sigma = statistics.pstdev(scores)
+    zs = [0.0] * len(arts) if sigma == 0 else [(s - mu) / sigma for s in scores]
+    return [a for a, z in zip(arts, zs) if z >= z_star]
+
+
+ESTRATEGIAS = {"piso": piso, "gap": gap, "znorm": znorm}
+
+PARAMS = {
+    "piso": lambda: [0.0] + [round(0.40 + 0.005 * i, 3) for i in range(41)],   # 0, 0.400..0.600
+    "gap": lambda: [round(0.005 * i, 3) for i in range(21)],                    # 0.000..0.100
+    "znorm": lambda: [float("-inf")] + [round(0.1 * i, 1) for i in range(26)],  # -inf, 0.0..2.5
+}
