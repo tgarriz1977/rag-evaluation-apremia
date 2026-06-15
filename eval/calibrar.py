@@ -65,3 +65,46 @@ def cargar_queries(dump_path: Path) -> list[dict]:
         queries.append({"id": q["id"], "tema": q["tema"], "es_trampa": q["es_trampa"],
                         "arts": arts, "n_dup": n_dup})
     return queries
+
+
+def analizar(dump_path: Path, out_dir: Path) -> dict:
+    """Barre las 3 estrategias sobre el dump, elige punto de operación por estrategia, aplica el
+    caveat gate y escribe curvas.md. Devuelve {puntos, viables}."""
+    queries = cargar_queries(dump_path)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    n_ef = sum(1 for q in queries if not q["es_trampa"])
+    n_tr = sum(1 for q in queries if q["es_trampa"])
+    n_dup_q = sum(1 for q in queries if q["n_dup"] > 0)
+    L = ["# Curvas de calibración — piso de score CF (Plan 2)\n",
+         f"Queries: {len(queries)} ({n_ef} efectivas + {n_tr} trampa). "
+         f"Con artículos duplicados en top-10: {n_dup_q}.\n"]
+    puntos = {}
+    for nombre in ("piso", "gap", "znorm"):
+        filas = cal.barrer(queries, nombre)
+        puntos[nombre] = cal.punto_operacion(filas)
+        L += [f"\n## {nombre}\n", "| param | recall@10_post | fuga_q | fuga_art | ruido |",
+              "|---|---|---|---|---|"]
+        for f in filas:
+            L.append(f"| {f['param']} | {f['recall_at_10_post']:.3f} | {f['fuga_trampa_q']} | "
+                     f"{f['fuga_trampa_art']} | {f['ruido_in_corpus']:.2f} |")
+    viables = cal.caveat_gate(puntos)
+    L.append("\n## Punto de operación\n")
+    for nombre, p in puntos.items():
+        if p:
+            L.append(f"- **{nombre}**: param={p['param']} → recall={p['recall_at_10_post']:.3f}, "
+                     f"fuga={p['fuga_trampa_q']}/{n_tr}, ruido={p['ruido_in_corpus']:.2f}")
+            tema = cal.desglose_tema(queries, cal.ESTRATEGIAS[nombre], p["param"])
+            perdidos = sorted(t for t, v in tema.items() if v < 1.0)
+            if perdidos:
+                L.append(f"  - temas con recall<1: {', '.join(perdidos)}")
+        else:
+            L.append(f"- **{nombre}**: ningún punto con recall ≥ 0.90")
+    if viables:
+        g = min(viables.items(), key=lambda kv: (kv[1]["fuga_trampa_q"], kv[1]["ruido_in_corpus"]))
+        L.append(f"\n**Ganadora**: {g[0]} (param={g[1]['param']}, fuga={g[1]['fuga_trampa_q']}/{n_tr}, "
+                 f"ruido={g[1]['ruido_in_corpus']:.2f}).")
+    else:
+        L.append("\n**Veredicto**: abstención por score insuficiente (ninguna estrategia logra "
+                 "recall ≥ 0.90 con fuga ≤ 2/6) → fallback: reranker (infra) o capa del agente.")
+    (out_dir / "curvas.md").write_text("\n".join(L), encoding="utf-8")
+    return {"puntos": puntos, "viables": viables}

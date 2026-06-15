@@ -64,3 +64,19 @@ def test_cargar_queries_dedupea_y_marca_duplicados(tmp_path):
     assert q["es_trampa"] is False and q["n_dup"] == 1             # 157 duplicado
     assert [a["articulo"] for a in q["arts"]] == ["157", "999"]    # dedup, mejor score, ordenado
     assert q["arts"][0]["score"] == 0.52
+from eval.calibrar import analizar
+
+
+def test_analizar_escribe_curvas_y_devuelve_puntos(tmp_path):
+    dump = tmp_path / "dump.jsonl"
+    rows = []
+    # 1 efectiva con positivo claro a 0.58 + 1 trampa baja a 0.45
+    rows.append({"query_id": "e1", "tema": "presc", "es_trampa": False, "rank": 1, "articulo": "157", "score": 0.58, "derogado": False, "es_positivo": True})
+    rows.append({"query_id": "t1", "tema": "trampa", "es_trampa": True, "rank": 1, "articulo": "999", "score": 0.45, "derogado": False, "es_positivo": False})
+    dump.write_text("\n".join(json.dumps(r) for r in rows))
+    out_dir = tmp_path / "calibracion"
+    res = analizar(dump, out_dir)
+    assert (out_dir / "curvas.md").exists()
+    texto = (out_dir / "curvas.md").read_text()
+    assert "## piso" in texto and "Punto de operación" in texto
+    assert set(res["puntos"]) == {"piso", "gap", "znorm"}
