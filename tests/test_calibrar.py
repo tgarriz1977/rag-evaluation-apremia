@@ -80,3 +80,12 @@ def test_analizar_escribe_curvas_y_devuelve_puntos(tmp_path):
     texto = (out_dir / "curvas.md").read_text()
     assert "## piso" in texto and "Punto de operación" in texto
     assert set(res["puntos"]) == {"piso", "gap", "znorm"}
+import subprocess, sys
+
+
+def test_cli_help_lista_flags():
+    out = subprocess.run([sys.executable, "-m", "eval.calibrar", "--help"],
+                         cwd="/home/llaza/ARBA/Rag/rag-evaluation",
+                         capture_output=True, text=True)
+    assert out.returncode == 0
+    assert "--base-url" in out.stdout and "--dump-only" in out.stdout and "--analyze-only" in out.stdout

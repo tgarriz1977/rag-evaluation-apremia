@@ -108,3 +108,26 @@ def analizar(dump_path: Path, out_dir: Path) -> dict:
                  "recall ≥ 0.90 con fuga ≤ 2/6) → fallback: reranker (infra) o capa del agente.")
     (out_dir / "curvas.md").write_text("\n".join(L), encoding="utf-8")
     return {"puntos": puntos, "viables": viables}
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description="Calibración del piso de score CF (Plan 2)")
+    ap.add_argument("--base-url", default="http://localhost:8000",
+                    help="service vivo via port-forward (langchain-langchain-poc 8000:8000)")
+    ap.add_argument("--k", type=int, default=10)
+    ap.add_argument("--dump-only", action="store_true", help="solo el dump vivo, sin análisis")
+    ap.add_argument("--analyze-only", action="store_true", help="solo análisis del dump existente")
+    args = ap.parse_args()
+    out_dir = DATASETS_DIR / ESCENARIO / "calibracion"
+    dump_path = out_dir / "dump_scores.jsonl"
+    if not args.analyze_only:
+        target = GenericTarget(name="LangChain-CF", base_url=args.base_url, modes=["retrieve"])
+        asyncio.run(dump_scores(target, dump_path, k=args.k))
+    if not args.dump_only:
+        res = analizar(dump_path, out_dir)
+        print(f"Curvas → {out_dir / 'curvas.md'}")
+        print("Viables:", {k: v["param"] for k, v in res["viables"].items()} or "ninguna (fallback)")
+
+
+if __name__ == "__main__":
+    main()
