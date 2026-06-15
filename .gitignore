@@ -8,3 +8,4 @@ venv/
 datasets/*/corpus/
 datasets/*/sweeps/
 datasets/*/.checkpoint.json
+datasets/codigo-fiscal/calibracion/dump_scores.jsonl
