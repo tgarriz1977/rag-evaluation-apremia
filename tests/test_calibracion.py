@@ -101,3 +101,37 @@ def test_desglose_tema():
     d = desglose_tema(QUERIES, piso, 0.0)
     assert d["presc"] == 1.0 and d["int"] == 1.0    # recall por tema (solo efectivas)
     assert "trampa" not in d
+
+
+from eval.calibracion import barrer, punto_operacion, caveat_gate
+
+
+def test_barrer_produce_una_fila_por_param():
+    filas = barrer(QUERIES, "piso")
+    assert len(filas) == len(PARAMS["piso"]())
+    assert filas[0]["param"] == 0.0 and "recall_at_10_post" in filas[0]
+
+
+def test_punto_operacion_elige_min_fuga_con_recall_target():
+    filas = [
+        {"estrategia": "piso", "param": 0.50, "recall_at_10_post": 0.95, "fuga_trampa_q": 3, "fuga_trampa_art": 5, "ruido_in_corpus": 2.0},
+        {"estrategia": "piso", "param": 0.55, "recall_at_10_post": 0.92, "fuga_trampa_q": 1, "fuga_trampa_art": 1, "ruido_in_corpus": 1.0},
+        {"estrategia": "piso", "param": 0.60, "recall_at_10_post": 0.70, "fuga_trampa_q": 0, "fuga_trampa_art": 0, "ruido_in_corpus": 0.0},
+    ]
+    p = punto_operacion(filas, recall_target=0.90)
+    assert p["param"] == 0.55                          # cumple recall>=0.90 con mínima fuga
+
+
+def test_punto_operacion_none_si_ninguno_cumple_recall():
+    filas = [{"estrategia": "piso", "param": 0.6, "recall_at_10_post": 0.5, "fuga_trampa_q": 0, "fuga_trampa_art": 0, "ruido_in_corpus": 0.0}]
+    assert punto_operacion(filas, recall_target=0.90) is None
+
+
+def test_caveat_gate_filtra_por_fuga_maxima():
+    puntos = {
+        "piso": {"param": 0.55, "recall_at_10_post": 0.92, "fuga_trampa_q": 4, "fuga_trampa_art": 6, "ruido_in_corpus": 1.0},
+        "gap": {"param": 0.03, "recall_at_10_post": 0.91, "fuga_trampa_q": 1, "fuga_trampa_art": 1, "ruido_in_corpus": 0.5},
+        "znorm": None,
+    }
+    viables = caveat_gate(puntos, fuga_max_q=2)
+    assert set(viables) == {"gap"}                     # piso fuga 4>2, znorm None

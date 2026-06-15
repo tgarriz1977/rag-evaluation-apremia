@@ -98,3 +98,23 @@ def desglose_tema(queries: list[dict], estrategia, param) -> dict:
         ok = 1 if any(a["es_positivo"] for a in ret) else 0
         por_tema.setdefault(q["tema"], []).append(ok)
     return {t: sum(v) / len(v) for t, v in por_tema.items()}
+
+
+def barrer(queries: list[dict], nombre: str) -> list[dict]:
+    """Curva de una estrategia: una fila (param + métricas) por cada valor del barrido."""
+    fn = ESTRATEGIAS[nombre]
+    return [{"estrategia": nombre, "param": p, **metricas_punto(queries, fn, p)}
+            for p in PARAMS[nombre]()]
+
+
+def punto_operacion(filas: list[dict], recall_target: float = 0.90) -> dict | None:
+    """De una curva, el punto con recall >= target y mínima fuga (desempate por ruido). None si ninguno."""
+    cands = [f for f in filas if f["recall_at_10_post"] >= recall_target]
+    if not cands:
+        return None
+    return min(cands, key=lambda f: (f["fuga_trampa_q"], f["ruido_in_corpus"]))
+
+
+def caveat_gate(puntos: dict, fuga_max_q: int = 2) -> dict:
+    """Estrategias viables = las con punto de operación y fuga <= fuga_max_q. Vacío -> veredicto-fallback."""
+    return {k: v for k, v in puntos.items() if v and v["fuga_trampa_q"] <= fuga_max_q}
